@@ -1273,8 +1273,13 @@ void HTMLMediaElement::pauseAfterDetachedTask()
     // Don't pause during an in-flight seek: pause()'s spec-mandated 'timeupdate' would race
     // with the seek's own seeking/timeupdate/seeked events, and listeners attached to the
     // (now-detached) element by an active test still receive these events.
-    if (m_videoFullscreenMode != VideoFullscreenModePictureInPicture && m_networkState > NETWORK_EMPTY && !m_wasInterruptedForInvisibleAutoplay && !m_seeking)
-        pause();
+    //
+    // Removing a media element runs the internal pause steps rather than pause(): unlike a script,
+    // the user agent does not need a user gesture to pause, e.g. under RequireUserGestureForAudioRateChange.
+    if (m_videoFullscreenMode != VideoFullscreenModePictureInPicture && m_networkState > NETWORK_EMPTY && !m_wasInterruptedForInvisibleAutoplay && !m_seeking) {
+        bool suppressPauseEvent = m_videoFullscreenMode == VideoFullscreenModeStandard && protect(document())->quirks().needsSuppressedPauseEventOnFullscreenExitQuirk();
+        pauseInternal(!suppressPauseEvent);
+    }
     if (m_videoFullscreenMode == VideoFullscreenModeStandard && !protect(document())->quirks().needsNowPlayingFullscreenSwapQuirk())
         exitFullscreen();
 
